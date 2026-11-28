@@ -79,10 +79,6 @@ public class MainActivity extends Activity {
     /* Separate handler: hideSplash() clears the other one. */
     private final Handler restoreHandler = new Handler();
 
-    private String lastNav = "";
-    private int navRepeat = 0;
-    private boolean loopFixTried = false;
-
     private boolean restoring = false;
     private String pageKey = null;
 
@@ -136,7 +132,7 @@ public class MainActivity extends Activity {
         root.addView(splash);
 
         /* Additive overlay trigger: a small draggable circle above the WebView.
-           It has no fixed anchor, so the chat tap under the old button is free. */
+           It has no fixed anchor, so the page tap under the trigger is free. */
         addFloatingTrigger(root);
         /* Explicit retry control: the site can time out from this network, so the
            user needs a visible way to reload the page without restarting the app. */
@@ -287,27 +283,8 @@ public class MainActivity extends Activity {
                 String url = uri.toString();
                 Log.d(TAG, "nav " + url);
 
-                if (url.equals(lastNav)) {
-                    navRepeat++;
-                } else {
-                    lastNav = url;
-                    navRepeat = 1;
-                }
-
-                /* Self-heal: a stale cached redirect can bounce / -> sign-in forever. */
-                if (navRepeat >= 6 && !loopFixTried) {
-                    loopFixTried = true;
-                    Log.w(TAG, "redirect loop detected, clearing WebView cache");
-                    view.clearCache(true);
-                    view.stopLoading();
-                    String retryUrl = loadLastUrl();
-                    if (retryUrl != null) {
-                        view.loadUrl(retryUrl);
-                    }
-                    return true;
-                }
-
-                /* Keep auth and every other navigation inside the WebView. */
+                /* No automatic retry or self-heal loop: the explicit refresh
+                   button is the only way to reload a stalled or redirected page. */
                 return false;
             }
 
@@ -320,11 +297,6 @@ public class MainActivity extends Activity {
                     OverlayState.pageFinishedListener.onPageFinished(url);
                 }
                 CookieManager.getInstance().flush();
-                if (url != null) {
-                    loopFixTried = false;
-                    navRepeat = 0;
-                    lastNav = "";
-                }
                 if (restoring) {
                     if (!OverlayState.active) {
                         /* WebView can report intermediate finishes after restoreState or
@@ -379,7 +351,7 @@ public class MainActivity extends Activity {
         ((TextView) floatingTrigger).setTextColor(Color.WHITE);
         ((TextView) floatingTrigger).setTextSize(18f);
         ((TextView) floatingTrigger).setGravity(Gravity.CENTER);
-        floatingTrigger.setContentDescription("Open floating chat");
+        floatingTrigger.setContentDescription("Open floating overlay");
         floatingTrigger.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
         floatingTrigger.setOnTouchListener(new View.OnTouchListener() {
             @Override
@@ -540,19 +512,22 @@ public class MainActivity extends Activity {
         if (OverlayState.active) {
             return;
         }
-        /* Until the overlay handoff is consumed, the older full-screen chat must
+        /* Until the overlay handoff is consumed, the older full-screen page must
            not overwrite the URL the user last saw in the floating window. */
         if (OverlayState.handoffUrl != null
                 && !samePage(OverlayState.handoffUrl, url)) {
             return;
         }
-        if (url == null || url.isEmpty()) {
+        /* Only a valid http(s) URL may become the restore target; internal pages
+           such as about:blank must not replace the last real page. */
+        String valid = UrlEntryActivity.normalizeUrl(url);
+        if (valid == null) {
             Log.d(TAG, "DIAG saveLastUrl SKIP url=" + url);
             return;
         }
-        Log.d(TAG, "DIAG saveLastUrl WRITE url=" + url);
+        Log.d(TAG, "DIAG saveLastUrl WRITE url=" + valid);
         /* commit() is deliberate: a process kill right after onPause must not lose this. */
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LAST_URL, url).commit();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LAST_URL, valid).commit();
     }
 
     private void applyRestoreCacheMode() {
@@ -679,7 +654,7 @@ public class MainActivity extends Activity {
             }
             if (web != null) {
                 if (web.getParent() == null && rootView != null) {
-                    /* Keep the chat below the splash and the floating trigger;
+                    /* Keep the page below the splash and the floating trigger;
                        appending would cover the trigger after the first overlay. */
                     rootView.addView(web, 0);
                 }

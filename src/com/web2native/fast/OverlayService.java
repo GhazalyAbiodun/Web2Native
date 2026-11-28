@@ -53,7 +53,7 @@ public class OverlayService extends Service {
     /* Compact, icon-sized collapsed state. */
     private static final int BUBBLE_DP = 28;
     private static final int MIN_SIZE_DP = 48;
-    /* Web fit modes: full chrome, compact controls, chat + price only. */
+    /* Web fit modes: full chrome, compact controls, and minimal page chrome. */
     private static final int FIT_FULL_DP = 240;
     private static final int FIT_COMPACT_DP = 120;
     /* Mid-tone outline: darker than light wallpapers, lighter than dark ones. */
@@ -74,7 +74,7 @@ public class OverlayService extends Service {
 
     /* Site-agnostic fit rule. Web2Native supplies its own responsive layout; we only
        provide a hook for elements explicitly marked as overlay-secondary. */
-    private static final String CHATGPT_FIT_CSS =
+    private static final String WEB2NATIVE_FIT_CSS =
             "html[data-web2native-fit=\"compact\"] [data-overlay-hide=\"secondary\"],"
             + "html[data-web2native-fit=\"minimal\"] [data-overlay-hide=\"secondary\"]"
             + "{display:none!important;}";
@@ -205,7 +205,7 @@ public class OverlayService extends Service {
         return d;
     }
 
-    /** Only the bottom corners are curved where the chat meets the window edge. */
+    /** Only the bottom corners are curved where the page meets the window edge. */
     private GradientDrawable roundedContentBackground() {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
@@ -291,14 +291,14 @@ public class OverlayService extends Service {
         });
     }
 
-    /** Switch the page between full, compact and chat+price layouts in place. */
+    /** Switch the page between full, compact and minimal layouts in place. */
     private void applyFitCss(int width) {
         if (web == null || params == null) {
             return;
         }
         String mode = width >= dp(FIT_FULL_DP) ? "full"
                 : (width >= dp(FIT_COMPACT_DP) ? "compact" : "minimal");
-        /* Continuous scale: font, toolbar and chat shrink with the window,
+        /* Continuous scale: text and chrome shrink with the window,
            so the overlay mirrors full screen instead of showing rigid pixels. */
         float scale = Math.max(0.55f,
                 Math.min(1f, (float) width / (float) dp(FIT_FULL_DP)));
@@ -309,7 +309,7 @@ public class OverlayService extends Service {
                 + "var s=document.getElementById('web2native-fit-style');"
                 + "if(!s){s=document.createElement('style');s.id='web2native-fit-style';"
                 + "document.head.appendChild(s);}"
-                + "s.textContent=" + jsQuote(CHATGPT_FIT_CSS) + ";"
+                + "s.textContent=" + jsQuote(WEB2NATIVE_FIT_CSS) + ";"
                 + "var b=document.body;"
                 + "return h.getAttribute('data-web2native-fit')+':'"
                 + "+(b?getComputedStyle(b).zoom:'none')+':'"
@@ -369,7 +369,7 @@ public class OverlayService extends Service {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(TITLE_H_DP)));
 
         /* One large top-left zone whose only job is moving the window. No click,
-           chat, drawing or toolbar action is attached to it or its children. */
+           app action is attached to it or its children. */
         LinearLayout zone = new LinearLayout(this);
         zone.setOrientation(LinearLayout.HORIZONTAL);
         zone.setGravity(Gravity.CENTER_VERTICAL);
@@ -482,7 +482,7 @@ public class OverlayService extends Service {
         chatBubble.setImageResource(R.drawable.web2native_mark_white);
         chatBubble.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         chatBubble.setPadding(dp(6), dp(6), dp(6), dp(6));
-        chatBubble.setContentDescription("Chat");
+        chatBubble.setContentDescription("Overlay bubble");
         chatBubble.setLayoutParams(new LinearLayout.LayoutParams(
                 dp(BUBBLE_DP), dp(BUBBLE_DP)));
         chatBubble.setVisibility(View.GONE);
@@ -496,14 +496,15 @@ public class OverlayService extends Service {
 
         int width = Math.max(dp(240), Math.min(dp(460), (int) (screenWidth * 0.7f)));
         int height = Math.max(dp(320), Math.min(dp(720), (int) (screenHeight * 0.6f)));
+        /* The window must be focusable so a page can use the input method in
+           the overlay. FLAG_NOT_TOUCH_MODAL still passes outside taps through. */
         params = new WindowManager.LayoutParams(
                 width, height,
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         params.windowAnimations = 0;
         params.gravity = Gravity.TOP | Gravity.START;
@@ -739,7 +740,7 @@ public class OverlayService extends Service {
         params.width = dp(BUBBLE_DP);
         params.height = dp(BUBBLE_DP);
         minimized = true;
-        Log.d(TAG, "minimized overlay to chat bubble");
+        Log.d(TAG, "minimized overlay to bubble");
         clampPosition();
         windowManager.updateViewLayout(overlayRoot, params);
     }
@@ -813,7 +814,7 @@ public class OverlayService extends Service {
         closeOverlay();
     }
 
-    /** Adopt the WebView already showing the user's chat; never create or reload one. */
+    /** Adopt the WebView already showing the page; never create or reload one. */
     private void attachLiveWebView() {
         web = OverlayState.liveWebView;
         if (web == null) {
@@ -899,10 +900,11 @@ public class OverlayService extends Service {
     }
 
     private void saveLastUrl(String url) {
-        if (url == null || url.isEmpty()) {
+        String valid = UrlEntryActivity.normalizeUrl(url);
+        if (valid == null) {
             return;
         }
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LAST_URL, url).commit();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LAST_URL, valid).commit();
     }
 
     private void applyRestoreCacheMode() {
@@ -1003,7 +1005,7 @@ public class OverlayService extends Service {
         Notification notification = builder
                 .setSmallIcon(R.drawable.ic_stat_notify)
                 .setContentTitle("Web2Native")
-                .setContentText("Floating chat is on")
+                .setContentText("Floating overlay is on")
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .addAction(R.drawable.ic_stat_notify, "Full screen", fullIntent)

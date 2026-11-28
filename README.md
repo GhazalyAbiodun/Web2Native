@@ -21,7 +21,7 @@ sha256sum Web2Native.apk
 Expected SHA256:
 
 ```
-b75d83c0329f4bae6be43e90edc0c1f2fd477c3cbd1d9580e53bb5f3fa900038  Web2Native.apk
+fb03675ed7322de7ea229253464df4df3155a4265719d9c75e627e305565034c  Web2Native.apk
 ```
 
 The same value is in `SHA256SUMS` and in the release assets.
@@ -47,8 +47,10 @@ The same value is in `SHA256SUMS` and in the release assets.
   delivers the selected file exactly once.
 - **Keep-alive** — a foreground service keeps the session alive, with a
   notification for quick return/close actions.
-- Keep the device awake while the app is in the foreground; tracker hosts are
-  blocked to reduce network and JS cost.
+- Tracker hosts are blocked to reduce network and JS cost.
+
+Both `http://` and `https://` links are accepted. Cleartext traffic is allowed
+because the app opens user-supplied URLs; use HTTPS for sensitive sites.
 
 ## Build from source
 

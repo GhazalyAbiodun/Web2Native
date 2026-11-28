@@ -1,7 +1,7 @@
 """Fresh on-device verification for manual refresh and official Web2Native branding.
 
 Run with: python3 verification/verify_refresh.py
-Requires the app installed on ADB_SERIAL (default 127.0.0.1:42493).
+Requires the app installed; set ADB_SERIAL to target a specific device.
 """
 import io
 import os
@@ -13,8 +13,8 @@ import zipfile
 
 from PIL import Image, ImageChops
 
-D = os.environ.get("ADB_SERIAL", "127.0.0.1:42493")
-A = ["adb", "-s", D]
+D = os.environ.get("ADB_SERIAL", "")
+A = ["adb"] + (["-s", D] if D else [])
 WORK = "/data/data/com.termux/files/home/web2native-app"
 APK = os.path.join(WORK, "Web2Native.apk")
 DUMP = "/data/data/com.termux/files/usr/tmp/opencode/refresh-verify.xml"

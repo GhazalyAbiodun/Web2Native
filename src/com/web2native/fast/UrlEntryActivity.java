@@ -35,12 +35,17 @@ public class UrlEntryActivity extends Activity {
         if (value.isEmpty()) {
             return null;
         }
-        if (!value.startsWith("http://") && !value.startsWith("https://")) {
-            value = "https://" + value;
-        }
         Uri uri = Uri.parse(value);
+        if (uri.getScheme() == null) {
+            value = "https://" + value;
+        } else if (!"http".equalsIgnoreCase(uri.getScheme())
+                && !"https".equalsIgnoreCase(uri.getScheme())) {
+            return null;
+        }
+        uri = Uri.parse(value);
         String scheme = uri.getScheme();
-        if (scheme == null || (!"http".equals(scheme) && !"https".equals(scheme))) {
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme)
+                && !"https".equalsIgnoreCase(scheme))) {
             return null;
         }
         if (uri.getHost() == null || uri.getHost().isEmpty()) {

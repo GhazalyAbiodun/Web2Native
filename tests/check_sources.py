@@ -96,8 +96,9 @@ all_source = (main, entry, service, overlay_service, overlay_state, picker,
 # Identity and build ---------------------------------------------------------
 add("manifest_package", 'package="com.web2native.fast"' in manifest)
 add("manifest_label", 'android:label="Web2Native"' in manifest)
-add("manifest_version_code", 'android:versionCode="1"' in manifest)
-add("manifest_version_name", 'android:versionName="1.0"' in manifest)
+add("manifest_version_code", 'android:versionCode="2"' in manifest)
+add("manifest_version_name", 'android:versionName="1.1"' in manifest)
+add("build_version", "--version-code 2" in build and '--version-name "1.1"' in build)
 add("manifest_internet", 'android.permission.INTERNET' in manifest)
 add("manifest_network_state", 'android.permission.ACCESS_NETWORK_STATE' in manifest)
 add("manifest_foreground_service", "android.permission.FOREGROUND_SERVICE" in manifest
@@ -106,7 +107,7 @@ add("manifest_overlay_permission", "android.permission.SYSTEM_ALERT_WINDOW" in m
 add("overlay_service_registered", 'android:name=".OverlayService"' in manifest)
 add("file_picker_registered", 'android:name=".FilePickerActivity"' in manifest)
 add("webview_hardware_acceleration", 'android:hardwareAccelerated="true"' in manifest)
-add("no_cleartext_traffic", 'android:usesCleartextTraffic="false"' in manifest)
+add("cleartext_http_allowed", 'android:usesCleartextTraffic="true"' in manifest)
 add("launcher_activity", 'android:name=".UrlEntryActivity"' in manifest
     and "android.intent.action.MAIN" in manifest
     and "android.intent.category.LAUNCHER" in manifest
@@ -118,9 +119,15 @@ add("main_single_task", bool(re.search(
     r'android:name="\.MainActivity"[\s\S]*?android:launchMode="singleTask"', manifest)))
 add("url_entry_activity", "class UrlEntryActivity extends Activity" in entry)
 add("url_entry_validation",
-    "normalizeUrl" in entry and "https://" in entry
-    and '"http".equals(scheme)' in entry and '"https".equals(scheme)' in entry
+    "normalizeUrl" in entry and '"https://"' in entry
+    and "uri.getScheme() == null" in entry
+    and '"http".equalsIgnoreCase(scheme)' in entry
+    and '"https".equalsIgnoreCase(scheme)' in entry
     and "getHost()" in entry and "Toast.makeText" in entry)
+add("no_scheme_prepend_for_non_http",
+    "startsWith(\"http://\")" not in entry
+    and "startsWith(\"https://\")" not in entry)
+add("entry_prepends_https_only_without_scheme", '"https://" + value' in entry)
 add("url_entry_prefill", "KEY_LAST_URL" in entry and "getString(" in entry
     and "setText(" in entry)
 add("url_entry_clipboard", "ClipboardManager" in entry and "getPrimaryClip" in entry
@@ -179,10 +186,13 @@ add("theme_uses_brand", "@color/brand" in styles and "@color/page" in styles)
 add("readme_download_link",
     "https://github.com/GhazalyAbiodun/Web2Native/releases/latest/download/Web2Native.apk" in readme)
 add("readme_hash_command", "sha256sum Web2Native.apk" in readme)
+add("readme_no_false_wake_lock", "Keep the device awake" not in readme)
+add("verification_no_hardcoded_serial", "127.0.0.1:42493" not in verification_text
+    and 'os.environ.get("ADB_SERIAL"' in verification_text)
 add("no_template_identity",
-    not any(token in text for token in (
-        "ChatGPT", "chatgpt", "Bybit", "bybit", "Claude", "claude",
-        "TradingView", "chart", "chatgpt.com", "bybit.com", "10A37F",
+    not any(token in text.lower() for token in (
+        "chatgpt", "bybit", "claude", "tradingview", "chart",
+        "chatgpt.com", "bybit.com", "10a37f",
         "data-chatgptfast-fit", "chatgpt-fast-fit-style")
         for text in all_source))
 add("verification_uses_real_package",
@@ -204,8 +214,8 @@ entry_body = body(entry, "protected void onCreate(Bundle savedInstanceState)")
 add("entry_field_created", "EditText" in entry and "setInputType" in entry_body)
 add("entry_open_button", '"Open"' in entry and "openUrl()" in entry_body)
 add("entry_paste_button", '"Paste"' in entry and "pasteUrl()" in entry_body)
-add("entry_no_scheme_prepends_https", "startsWith(\"http://\")" in entry
-    and "startsWith(\"https://\")" in entry and '"https://" +' in entry)
+add("entry_no_scheme_prepends_https", "uri.getScheme() == null" in entry
+    and '"https://" + value' in entry)
 add("entry_host_required", "getHost() == null" in entry
     and "getHost().isEmpty()" in entry)
 add("entry_rejects_invalid_scheme", "Toast.LENGTH_LONG" in entry
@@ -250,6 +260,12 @@ save_match = re.search(r'private void saveLastUrl\(String url\) \{([\s\S]*?)\n  
 save_body = save_match.group(1) if save_match else ""
 add("last_url_persisted", "getSharedPreferences(PREFS" in main
     and "KEY_LAST_URL" in save_body and main.count("saveLastUrl(") >= 4)
+overlay_save_match = re.search(
+    r"private void saveLastUrl\(String url\) \{([\s\S]*?)\n    \}", overlay_service)
+overlay_save_body = overlay_save_match.group(1) if overlay_save_match else ""
+add("saved_urls_revalidated",
+    "UrlEntryActivity.normalizeUrl(url)" in save_body
+    and "UrlEntryActivity.normalizeUrl(url)" in overlay_save_body)
 add("restore_state", "private final Runnable restoreTimeout" in main
     and "restoreHandler.postDelayed(restoreTimeout" in main
     and "restoreHandler.removeCallbacks(restoreTimeout)" in main)
@@ -331,8 +347,11 @@ add("blocked_hosts_lowercase", "host.toLowerCase()" in main)
 add("blocked_response_empty", "new ByteArrayInputStream(new byte[0])" in main)
 add("navigations_stay_in_webview", "return false;" in body(
     main, "public boolean shouldOverrideUrlLoading"))
-add("redirect_loop_guard", "navRepeat >= 6" in main and "loopFixTried" in main
-    and "view.clearCache(true)" in main)
+add("no_redirect_auto_retry",
+    "navRepeat" not in main and "loopFixTried" not in main
+    and "clearCache(" not in main and "stopLoading()" not in main)
+add("should_override_never_loads",
+    not re.search(r"loadUrl\(|reload\(", body(main, "public boolean shouldOverrideUrlLoading")))
 error_match = re.search(r"public void onReceivedError\([\s\S]*?\n\s{12}\}", main)
 error_body = error_match.group(0) if error_match else ""
 add("error_handler_hides_splash", error_match is not None and "hideSplash()" in error_body)
@@ -360,8 +379,11 @@ add("overlay_service_identity", 'CHANNEL_ID = "web2native_overlay"' in overlay_s
 add("overlay_snapshot_triggers", "captureSnapshot()" in overlay_service
     and "CookieManager.getInstance().flush()" in overlay_service and "pollUrl" in overlay_service)
 add("overlay_pip_flags", "FLAG_NOT_TOUCH_MODAL" in overlay_service
-    and "FLAG_NOT_FOCUSABLE" in overlay_service
+    and "FLAG_NOT_FOCUSABLE" not in overlay_service
     and "FLAG_LAYOUT_IN_SCREEN" in overlay_service)
+add("overlay_accepts_text_input",
+    "FLAG_NOT_FOCUSABLE" not in overlay_service
+    and "input method" in overlay_service.lower())
 add("overlay_expand_full_screen", "expandToFullScreen()" in overlay_service
     and "MainActivity.class" in overlay_service)
 add("overlay_expand_icon_only", '"Expand"' not in overlay_service
@@ -481,7 +503,8 @@ error_handler_body = error_handler.group(0) if error_handler else ""
 add("no_auto_retry", error_handler is not None
     and main.count("web.reload()") == 1
     and overlay_service.count("web.reload()") == 1
-    and not re.search(r"web\.(reload|loadUrl)\(", error_handler_body))
+    and "view.loadUrl(" not in main
+    and not re.search(r"(web|view)\.(reload|loadUrl)\(", error_handler_body))
 add("fast_splash_fallback", "SPLASH_FALLBACK_MS = 1200" in main
     and "}, SPLASH_FALLBACK_MS);" in main and "}, 6000);" not in main)
 add("splash_timing_log", 'Log.d(TAG, "DIAG hideSplash")' in main)

@@ -2,7 +2,10 @@
 
 Date: 2026-11-28
 
-## Static guards
+The sections through "Publication" record the original v1.0 release. The final
+section records the post-review v1.1 fixes. No published asset was replaced.
+
+## v1.0 static guards
 
 Command: `python3 tests/check_sources.py`
 
@@ -75,3 +78,48 @@ followed by `sha256sum -c SHA256SUMS` produced `Web2Native.apk: OK`.
 
 The repository was confirmed absent before creation; no previously published
 release or asset was deleted or overwritten.
+
+## v1.1 post-review fixes
+
+A whole-branch code review found two requirement violations in v1.0: an inherited
+automatic redirect-retry loop (the spec requires manual refresh only) and
+`usesCleartextTraffic="false"` while `http://` URLs were accepted. It also found
+weak scheme validation, an overlay window that could not accept text input,
+unvalidated final URLs being persisted, uppercase template residue, a false
+wake-lock claim in the README, and a hardcoded ADB serial in device scripts.
+
+Fixes, each driven by guard changes that were confirmed RED before the source
+edit and GREEN after:
+
+- Removed `navRepeat`/`loopFixTried` auto-retry from `shouldOverrideUrlLoading`;
+  added guards `no_redirect_auto_retry` and `should_override_never_loads`, and
+  strengthened `no_auto_retry`.
+- Allowed cleartext traffic for user-supplied `http(s)` URLs; updated the guard
+  to `cleartext_http_allowed`.
+- `UrlEntryActivity.normalizeUrl` now parses the scheme first, prepends
+  `https://` only when absent, and rejects non-`http(s)` schemes case-insensitively.
+- Overlay window is focusable so WebView text fields can use the input method,
+  while `FLAG_NOT_TOUCH_MODAL` still passes outside taps through.
+- `saveLastUrl` in both the Activity and the service revalidates URLs through
+  `UrlEntryActivity.normalizeUrl` before persisting.
+- Renamed `CHATGPT_FIT_CSS` to `WEB2NATIVE_FIT_CSS` and replaced remaining
+  "chat" user-facing strings/comments with neutral wording; made
+  `no_template_identity` case-insensitive.
+- Removed the false device-awake claim from the README; device scripts now
+  require `ADB_SERIAL` explicitly instead of a hardcoded address.
+
+Guard result after fixes: `TOTAL: 182/182 passed` (exit 0).
+
+Rebuild: `bash build.sh` completed all 7 stages. Identity rechecked with
+`aapt2 dump badging`: package `com.web2native.fast`, versionCode `2`,
+versionName `1.1`, label `Web2Native`; signer DN unchanged.
+
+New hash:
+
+```
+fb03675ed7322de7ea229253464df4df3155a4265719d9c75e627e305565034c  Web2Native.apk
+```
+
+Recorded in `SHA256SUMS` and `README.md`. No ADB device was attached for this
+round either; no on-device claim is made. v1.0 assets remain published and
+unchanged; v1.1 is a new release/tag.

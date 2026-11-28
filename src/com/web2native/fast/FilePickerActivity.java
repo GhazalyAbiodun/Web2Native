@@ -42,7 +42,7 @@ public class FilePickerActivity extends Activity {
 
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        /* Web2Native chat accepts images, video, audio and documents. A system
+        /* Web2Native accepts images, video, audio and documents. A system
            picker with all openable media also covers files from other apps. */
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES,

@@ -5,8 +5,8 @@ import sys
 import time
 from PIL import Image
 
-D = os.environ.get("ADB_SERIAL", "127.0.0.1:42493")
-ADB = ["adb", "-s", D]
+D = os.environ.get("ADB_SERIAL", "")
+ADB = ["adb"] + (["-s", D] if D else [])
 PKG = "/data/data/com.termux/files/home/web2native-app"
 RESULTS = []
 TRIGGER = None
@@ -153,7 +153,7 @@ time.sleep(4)
 xml = dump("/data/data/com.termux/files/usr/tmp/opencode/va1.xml")
 m = re.search(r'text="\u2197"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
 if not m:
-    m = re.search(r'content-desc="Open floating chat"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    m = re.search(r'content-desc="Open floating overlay"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
 check("floating trigger found", bool(m))
 if not m:
     sys.exit(1)

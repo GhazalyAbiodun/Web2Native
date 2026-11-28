@@ -4,8 +4,8 @@ import subprocess
 import sys
 import time
 
-D = os.environ.get("ADB_SERIAL", "127.0.0.1:42493")
-A = ["adb", "-s", D]
+D = os.environ.get("ADB_SERIAL", "")
+A = ["adb"] + (["-s", D] if D else [])
 RESULTS = []
 
 

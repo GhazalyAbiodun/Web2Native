@@ -41,7 +41,7 @@ public class KeepAliveService extends Service {
         Notification notification = builder
                 .setSmallIcon(R.drawable.ic_stat_notify)
                 .setContentTitle("Web2Native")
-                .setContentText("Keeping your chat ready")
+                .setContentText("Keeping your page ready")
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setPriority(Notification.PRIORITY_LOW)
