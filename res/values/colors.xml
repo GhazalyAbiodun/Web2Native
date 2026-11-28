@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#131722</color>
+    <color name="page">#131722</color>
+    <!-- Neutral chrome accent; no unofficial Web2Native brand colour is used. -->
+    <color name="web2native_accent">#FFFFFF</color>
+</resources>

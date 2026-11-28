@@ -333,8 +333,9 @@ add("navigations_stay_in_webview", "return false;" in body(
     main, "public boolean shouldOverrideUrlLoading"))
 add("redirect_loop_guard", "navRepeat >= 6" in main and "loopFixTried" in main
     and "view.clearCache(true)" in main)
-add("error_handler_hides_splash", "public void onReceivedError" in main
-    and "hideSplash()" in body(main, "public void onReceivedError"))
+error_match = re.search(r"public void onReceivedError\([\s\S]*?\n\s{12}\}", main)
+error_body = error_match.group(0) if error_match else ""
+add("error_handler_hides_splash", error_match is not None and "hideSplash()" in error_body)
 
 # Floating trigger and overlay shell ----------------------------------------
 add("main_floating_trigger", "floatingTrigger" in main
@@ -511,8 +512,10 @@ add("chooser_result_forwarded", "data.getClipData()" in picker and "data.getData
 add("upload_chooser", "FilePickerActivity.pick(filePathCallback)" in main
     and "startActivity(intent)" in main and "deliver(results)" in picker
     and "pending = null" in picker)
+chooser_match = re.search(r"public boolean onShowFileChooser\([\s\S]*?\n\s{16}\}", main)
+chooser_body = chooser_match.group(0) if chooser_match else ""
 add("overlay_upload_supported", "FilePickerActivity.pick" in main
-    and "OverlayState.active" not in body(main, "public boolean onShowFileChooser"))
+    and "OverlayState.active" not in chooser_body)
 
 # Back navigation and lifecycle ----------------------------------------------
 add("back_navigates_webview", "public void onBackPressed()" in main
