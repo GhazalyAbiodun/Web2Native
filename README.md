@@ -18,7 +18,13 @@ Verify the download with:
 sha256sum Web2Native.apk
 ```
 
-The expected hash is recorded in `SHA256SUMS` and in the release assets.
+Expected SHA256:
+
+```
+b75d83c0329f4bae6be43e90edc0c1f2fd477c3cbd1d9580e53bb5f3fa900038  Web2Native.apk
+```
+
+The same value is in `SHA256SUMS` and in the release assets.
 
 ## How to use
 
