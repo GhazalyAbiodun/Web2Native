@@ -123,3 +123,14 @@ fb03675ed7322de7ea229253464df4df3155a4265719d9c75e627e305565034c  Web2Native.apk
 Recorded in `SHA256SUMS` and `README.md`. No ADB device was attached for this
 round either; no on-device claim is made. v1.0 assets remain published and
 unchanged; v1.1 is a new release/tag.
+
+v1.1 publication:
+
+- Release: https://github.com/GhazalyAbiodun/Web2Native/releases/tag/v1.1
+- Guard-fix commit: `00ef434`
+- Assets: `Web2Native.apk`, `SHA256SUMS`
+
+`gh release download v1.1 --repo GhazalyAbiodun/Web2Native` followed by
+`sha256sum -c SHA256SUMS` produced `Web2Native.apk: OK`; the downloaded APK's
+hash is `fb03675ed7322de7ea229253464df4df3155a4265719d9c75e627e305565034c`.
+`gh release view v1.0` still lists both of its original assets.
