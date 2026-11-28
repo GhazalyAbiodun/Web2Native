@@ -55,3 +55,23 @@ No ADB device is attached. Therefore **no on-device install, launch, screenshot,
 or runtime behavior verification was performed, and none is claimed**. The
 `verification/verify_*.py` scripts are included for use when a device is
 available; they were not run here.
+
+## Publication
+
+- Repository: https://github.com/GhazalyAbiodun/Web2Native
+- Release: https://github.com/GhazalyAbiodun/Web2Native/releases/tag/v1.0
+- Release commit: `7e7bc77841e7b0a358f39e1444ab22d742834635`
+- Branch pushed: `master`
+
+Release assets and their hashes:
+
+```
+b75d83c0329f4bae6be43e90edc0c1f2fd477c3cbd1d9580e53bb5f3fa900038  Web2Native.apk
+da062ea1520ddd215c3bd66f83cb0d8d060df73f6088f341f372dc1c0bf44b24  SHA256SUMS
+```
+
+Download verification: `gh release download v1.0 --repo GhazalyAbiodun/Web2Native`
+followed by `sha256sum -c SHA256SUMS` produced `Web2Native.apk: OK`.
+
+The repository was confirmed absent before creation; no previously published
+release or asset was deleted or overwritten.
