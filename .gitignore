@@ -1,0 +1,8 @@
+build/
+*.apk
+*.idsig
+signing/
+__pycache__/
+*.pyc
+.superpowers/sdd/*
+!.superpowers/sdd/.gitignore
